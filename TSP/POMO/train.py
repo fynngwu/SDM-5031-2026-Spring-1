@@ -62,6 +62,7 @@ trainer_params = {
     'epochs': 3100,
     'train_episodes': 100 * 1000,
     'train_batch_size': 64,
+    'leader_alpha': 40,
     'logging': {
         'model_save_interval': 100,
         'img_save_interval': 100,
@@ -75,16 +76,15 @@ trainer_params = {
         },
     },
     'model_load': {
-        'enable': False,  # enable loading pre-trained model
-        # 'path': './result/saved_tsp20_model',  # directory path of pre-trained model and log files saved.
-        # 'epoch': 510,  # epoch version of pre-trained model to laod.
-
+        'enable': True,
+        'path': './result/saved_tsp100_model2_longTrain',
+        'epoch': 3000,
     }
 }
 
 logger_params = {
     'log_file': {
-        'desc': 'train__tsp_n100__3000epoch',
+        'desc': 'train__tsp_n100__M1_leader_reward_a40',
         'filename': 'log.txt'
     }
 }

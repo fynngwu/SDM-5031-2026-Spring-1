@@ -40,6 +40,9 @@ class TSPTrainer:
             device = torch.device('cpu')
             torch.set_default_tensor_type('torch.FloatTensor')
 
+        # Leader Reward
+        self.leader_alpha = float(trainer_params.get('leader_alpha', 0.0))
+
         # Main Components
         self.model = Model(**self.model_params)
         self.env = Env(**self.env_params)
@@ -175,7 +178,9 @@ class TSPTrainer:
         # Loss
         ###############################################
         advantage = reward - reward.float().mean(dim=1, keepdims=True)
-        # shape: (batch, pomo)
+        leader_val, leader_idx = advantage.max(dim=1, keepdim=True)
+        advantage = advantage / self.leader_alpha
+        advantage.scatter_(1, leader_idx, leader_val)
         log_prob = prob_list.log().sum(dim=2)
         # size = (batch, pomo)
         loss = -advantage * log_prob  # Minus Sign: To Increase REWARD

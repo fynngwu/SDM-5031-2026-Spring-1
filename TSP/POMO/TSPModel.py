@@ -17,6 +17,7 @@ class TSPModel(nn.Module):
 
     def pre_forward(self, reset_state):
         self.encoded_nodes = self.encoder(reset_state.problems)
+        self.dist = torch.cdist(reset_state.problems, reset_state.problems, p=2).clamp_min(1e-6)
         # shape: (batch, problem, EMBEDDING_DIM)
         self.decoder.set_kv(self.encoded_nodes)
 
@@ -35,7 +36,11 @@ class TSPModel(nn.Module):
         else:
             encoded_last_node = _get_encoding(self.encoded_nodes, state.current_node)
             # shape: (batch, pomo, embedding)
-            probs = self.decoder(encoded_last_node, ninf_mask=state.ninf_mask)
+            cur_dist = self.dist.gather(1, state.current_node[:, :, None].expand(-1, -1, self.dist.size(-1)))
+            topk_idx = cur_dist.topk(k=min(20, cur_dist.size(-1)), dim=2, largest=False).indices
+            dist_bias = -cur_dist
+            dist_bias.scatter_(2, topk_idx, -torch.log(cur_dist.gather(2, topk_idx)))
+            probs = self.decoder(encoded_last_node, ninf_mask=state.ninf_mask, dist_bias=dist_bias)
             # shape: (batch, pomo, problem)
 
             if self.training or self.model_params['eval_type'] == 'softmax':
@@ -185,7 +190,7 @@ class TSP_Decoder(nn.Module):
         self.q_first = reshape_by_heads(self.Wq_first(encoded_q1), head_num=head_num)
         # shape: (batch, head_num, n, qkv_dim)
 
-    def forward(self, encoded_last_node, ninf_mask):
+    def forward(self, encoded_last_node, ninf_mask, dist_bias=None):
         # encoded_last_node.shape: (batch, pomo, embedding)
         # ninf_mask.shape: (batch, pomo, problem)
 
@@ -213,7 +218,7 @@ class TSP_Decoder(nn.Module):
         sqrt_embedding_dim = self.model_params['sqrt_embedding_dim']
         logit_clipping = self.model_params['logit_clipping']
 
-        score_scaled = score / sqrt_embedding_dim
+        score_scaled = score / sqrt_embedding_dim if dist_bias is None else score / sqrt_embedding_dim + dist_bias
         # shape: (batch, pomo, problem)
 
         score_clipped = logit_clipping * torch.tanh(score_scaled)

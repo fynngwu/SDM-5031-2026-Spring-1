@@ -162,6 +162,13 @@ class TSP_Decoder(nn.Module):
         self.Wv = nn.Linear(embedding_dim, head_num * qkv_dim, bias=False)
 
         self.multi_head_combine = nn.Linear(head_num * qkv_dim, embedding_dim)
+        self.choice_mlp = nn.Sequential(
+            nn.Linear(embedding_dim, embedding_dim),
+            nn.ELU(),
+            nn.Linear(embedding_dim, embedding_dim),
+        )
+        nn.init.zeros_(self.choice_mlp[-1].weight)
+        nn.init.ones_(self.choice_mlp[-1].bias)
 
         self.k = None  # saved key, for multi-head attention
         self.v = None  # saved value, for multi-head_attention
@@ -207,7 +214,8 @@ class TSP_Decoder(nn.Module):
 
         #  Single-Head Attention, for probability calculation
         #######################################################
-        score = torch.matmul(mh_atten_out, self.single_head_key)
+        choice_gate = self.choice_mlp(encoded_last_node)
+        score = torch.matmul(mh_atten_out * choice_gate, self.single_head_key)
         # shape: (batch, pomo, problem)
 
         sqrt_embedding_dim = self.model_params['sqrt_embedding_dim']

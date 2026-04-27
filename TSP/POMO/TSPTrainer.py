@@ -52,12 +52,15 @@ class TSPTrainer:
         if model_load['enable']:
             checkpoint_fullname = '{path}/checkpoint-{epoch}.pt'.format(**model_load)
             checkpoint = torch.load(checkpoint_fullname, map_location=device)
-            self.model.load_state_dict(checkpoint['model_state_dict'])
+            missing, unexpected = self.model.load_state_dict(
+                checkpoint['model_state_dict'],
+                strict=False
+            )
+            self.logger.info(f'Missing keys: {missing}')
+            self.logger.info(f'Unexpected keys: {unexpected}')
             self.start_epoch = 1 + model_load['epoch']
             self.result_log.set_raw_data(checkpoint['result_log'])
-            self.optimizer.load_state_dict(checkpoint['optimizer_state_dict'])
-            self.scheduler.last_epoch = model_load['epoch']-1
-            self.logger.info('Saved Model Loaded !!')
+            self.logger.info('Backbone checkpoint loaded; optimizer reset for HNCS-choice fine-tuning.')
 
         # utility
         self.time_estimator = TimeEstimator()

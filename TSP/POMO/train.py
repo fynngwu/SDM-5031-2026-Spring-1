@@ -75,16 +75,15 @@ trainer_params = {
         },
     },
     'model_load': {
-        'enable': False,  # enable loading pre-trained model
-        # 'path': './result/saved_tsp20_model',  # directory path of pre-trained model and log files saved.
-        # 'epoch': 510,  # epoch version of pre-trained model to laod.
-
+        'enable': True,  # enable loading pre-trained model
+        'path': './result/saved_tsp100_model2_longTrain',
+        'epoch': 3000,
     }
 }
 
 logger_params = {
     'log_file': {
-        'desc': 'train__tsp_n100__3000epoch',
+        'desc': 'train__tsp_n100__exp4_hncs_choice_3000to3100',
         'filename': 'log.txt'
     }
 }
